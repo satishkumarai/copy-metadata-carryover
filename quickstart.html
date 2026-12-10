@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quickstart · COPY = ( COMMENTS, TAGS, GRANTS ) · Snowflake Chronicles</title>
+<meta name="description" content="Hands-on quickstart for Snowflake CREATE OR REPLACE TABLE ... COPY = (COMMENTS, TAGS, GRANTS): keep comments, tags and privileges across table redeploys.">
+<style>
+:root{
+  --bg:#0a1628;--bg2:#0f1f38;--surface:#13274a;--surface2:#1a3260;--text:#e8eef7;--muted:#9fb0c8;
+  --border:#24406e;--accent:#29b5e8;--accent2:#71d3dc;--ok:#3fbf7f;--warn:#f0b429;--bad:#ef5f5f;
+  --code-bg:#07111f;--code-text:#d6e4f5;--shadow:0 8px 30px rgba(0,0,0,.35);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"JetBrains Mono",Menlo,Consolas,monospace;
+}
+[data-theme="light"]{
+  --bg:#f6f8fc;--bg2:#ffffff;--surface:#ffffff;--surface2:#eef3fa;--text:#14223b;--muted:#55657e;
+  --border:#d9e2ef;--accent:#0b7fb5;--accent2:#118a95;--code-bg:#0f1d33;--code-text:#e3edf9;--shadow:0 6px 22px rgba(20,34,59,.08);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.65;font-size:16px}
+a{color:var(--accent)}a:hover{color:var(--accent2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+#progress{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));z-index:100}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;background:var(--bg2);border-right:1px solid var(--border);padding:24px 18px}
+.brand{font-size:.72rem;letter-spacing:.18em;color:var(--muted);font-weight:700}
+.brand b{color:var(--accent)}
+nav ol{list-style:none;padding:0;margin:18px 0;counter-reset:s}
+nav li a{display:flex;gap:10px;padding:7px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:.9rem}
+nav li a span{font-family:var(--mono);font-size:.78rem;opacity:.7;min-width:20px}
+nav li a:hover{background:var(--surface);color:var(--text)}
+nav li a.active{background:var(--surface2);color:var(--text);box-shadow:inset 3px 0 0 var(--accent)}
+.tools{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border);padding-top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:600 .88rem var(--font);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--accent);color:var(--text)}
+.btn.star{background:linear-gradient(135deg,#1d6fa5,#29b5e8);border-color:transparent;color:#fff}
+.btn.star:hover{filter:brightness(1.08);color:#fff}
+.btn svg{width:16px;height:16px}
+main{min-width:0}
+.hero{padding:64px 56px 48px;background:radial-gradient(1200px 400px at 10% -10%,rgba(41,181,232,.22),transparent),linear-gradient(180deg,var(--bg2),var(--bg));border-bottom:1px solid var(--border)}
+.hero .pub{font-size:.75rem;letter-spacing:.2em;font-weight:700;color:var(--accent)}
+.hero .pubsub{font-size:.82rem;color:var(--muted);font-style:italic;margin-top:2px}
+.hero h1{font-size:clamp(1.8rem,3.6vw,2.8rem);line-height:1.15;margin:20px 0 12px;max-width:900px}
+.hero h1 code{color:var(--accent2);font-size:.85em}
+.hero p.lead{font-size:1.12rem;color:var(--muted);max-width:780px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.pill{font-size:.76rem;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--surface)}
+.pill.ok{color:var(--ok);border-color:rgba(63,191,127,.4)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.author{margin-top:22px;font-size:.85rem;color:var(--muted)}
+.content{padding:24px 56px 40px;max-width:1080px}
+section{padding:40px 0 20px;border-bottom:1px solid var(--border)}
+section:last-of-type{border-bottom:none}
+h2{font-size:1.65rem;margin:0 0 6px;display:flex;align-items:baseline;gap:12px}
+h2 .num{font-family:var(--mono);color:var(--accent);font-size:1rem}
+h3{font-size:1.15rem;margin:28px 0 8px}
+p,li{color:var(--text)}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:16px 0;box-shadow:var(--shadow)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.grid .card{margin:0}
+.card h4{margin:0 0 6px;font-size:1rem}
+.callout{border-left:4px solid var(--accent);background:var(--surface);padding:14px 18px;border-radius:0 10px 10px 0;margin:16px 0}
+.callout.warn{border-color:var(--warn)}.callout.ok{border-color:var(--ok)}
+.tag{font:700 .68rem var(--mono);padding:2px 7px;border-radius:5px;letter-spacing:.04em;vertical-align:middle}
+.tag.v{background:rgba(63,191,127,.15);color:var(--ok)}.tag.d{background:rgba(41,181,232,.15);color:var(--accent)}.tag.r{background:rgba(240,180,41,.15);color:var(--warn)}
+.code{position:relative;margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--code-bg)}
+.code .bar{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:rgba(255,255,255,.04);font:600 .72rem var(--mono);color:#8aa4c4;text-transform:uppercase;letter-spacing:.06em}
+.code button{background:transparent;border:1px solid #2a4570;color:#cfe1f6;border-radius:6px;padding:3px 10px;font:600 .72rem var(--font);cursor:pointer}
+.code button:hover{border-color:var(--accent)}
+.code button.done{color:var(--ok);border-color:var(--ok)}
+pre{margin:0;padding:14px 16px;overflow-x:auto;font:.84rem/1.6 var(--mono);color:var(--code-text);white-space:pre-wrap;word-break:break-word}
+.k{color:#7cc7ff}.c{color:#6f8bab;font-style:italic}.s{color:#9fe0a8}
+:not(pre)>code{font-family:var(--mono);font-size:.86em;background:var(--surface2);padding:1px 6px;border-radius:5px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.9rem}
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+.tbl table{margin:0}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--surface2);font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+details{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin:10px 0;overflow:hidden}
+summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--accent);font-family:var(--mono)}
+details[open] summary::after{content:"−"}
+details>div{padding:0 16px 14px}
+.tree{font:.84rem/1.7 var(--mono);background:var(--code-bg);color:var(--code-text);padding:16px;border-radius:12px;border:1px solid var(--border);overflow-x:auto;white-space:pre}
+.tree i{color:#6f8bab;font-style:normal}
+.check{list-style:none;padding:0}
+.check li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:8px}
+.check li:hover{background:var(--surface)}
+.check input{margin-top:5px;accent-color:var(--accent);width:17px;height:17px}
+.check input:checked+label{color:var(--muted);text-decoration:line-through}
+.check-meta{font-size:.8rem;color:var(--muted)}
+.diagram{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;margin:16px 0}
+.diagram svg{width:100%;height:auto;display:block}
+.diagram .node{cursor:pointer}
+.diagram .node rect{transition:stroke .15s,stroke-width .15s}
+.diagram .node:hover rect,.diagram .node:focus rect{stroke:var(--accent2);stroke-width:2.5}
+#diag-info{min-height:48px;margin-top:10px;font-size:.9rem;color:var(--muted)}
+.star-cta{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(41,181,232,.12),rgba(113,211,220,.08));border:1px solid var(--border);border-radius:14px;padding:20px 22px;margin:22px 0}
+.star-cta h4{margin:0 0 4px}.star-cta p{margin:0;color:var(--muted);font-size:.92rem}
+.disclaimer{font-size:.88rem;color:var(--muted);background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin:28px 0 10px}
+.independence{font-size:.78rem;color:var(--muted);text-align:center;padding:16px 24px 20px;max-width:900px;margin:0 auto}
+footer{background:linear-gradient(90deg,#06101f,#0c2246 55%,#0a1a36);color:#e7eef8;padding:26px 40px}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px;max-width:1200px;margin:0 auto}
+.foot a,.foot .id{display:flex;align-items:center;gap:10px;color:#d8e4f3;text-decoration:none;font-size:.9rem}
+.foot a:hover{color:#fff}.foot a:hover svg{transform:translateY(-1px)}
+.foot svg{width:22px;height:22px;flex:none;transition:transform .15s}
+.foot .id strong{font-size:.95rem;color:#fff}
+#toTop{position:fixed;right:20px;bottom:20px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;font-size:1.1rem}
+#toTop.show{opacity:1;pointer-events:auto}
+#menuBtn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  aside{position:fixed;inset:0 30% 0 0;z-index:90;transform:translateX(-102%);transition:transform .25s;box-shadow:var(--shadow);min-width:260px}
+  aside.open{transform:none}
+  #menuBtn{display:inline-flex;position:fixed;top:12px;left:12px;z-index:95}
+  .hero{padding:70px 20px 36px}.content{padding:12px 20px 30px}
+  footer{padding:22px 20px}.foot{flex-direction:column;align-items:flex-start}
+}
+@media print{
+  aside,#menuBtn,#toTop,#progress,.actions .star,.tools,.code button,.no-print{display:none!important}
+  .layout{display:block}body{background:#fff;color:#000}
+  .hero{background:none;padding:0 0 16px}.content{padding:0;max-width:none}
+  .card,.code,details,.diagram{box-shadow:none;break-inside:avoid}
+  details>div{display:block!important}details summary::after{content:""}
+  pre{color:#000;background:#f4f4f4}.code{background:#f4f4f4}
+  a{color:#000}.star-cta a.btn::after{content:" (" attr(href) ")";font-weight:400}
+  footer{background:#fff;color:#000;border-top:1px solid #999}.foot a,.foot .id,.foot .id strong{color:#000}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<button id="menuBtn" class="btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">☰ Menu</button>
+
+<div class="layout">
+<aside id="sidebar" aria-label="Guide navigation">
+  <div class="brand"><b>SNOWFLAKE</b> CHRONICLES</div>
+  <div class="muted" style="font-size:.82rem;margin-top:6px">COPY = ( … ) Quickstart</div>
+  <nav>
+    <ol>
+      <li><a href="#overview"><span>01</span>Project Overview</a></li>
+      <li><a href="#architecture"><span>02</span>Architecture</a></li>
+      <li><a href="#structure"><span>03</span>Repository Structure</a></li>
+      <li><a href="#prereqs"><span>04</span>Prerequisites</a></li>
+      <li><a href="#install"><span>05</span>Installation</a></li>
+      <li><a href="#config"><span>06</span>Configuration</a></li>
+      <li><a href="#firstrun"><span>07</span>First Run</a></li>
+      <li><a href="#features"><span>08</span>Core Features</a></li>
+      <li><a href="#testing"><span>09</span>Testing &amp; Validation</a></li>
+      <li><a href="#deploy"><span>10</span>Deployment</a></li>
+      <li><a href="#security"><span>11</span>Security</a></li>
+      <li><a href="#troubleshooting"><span>12</span>Troubleshooting</a></li>
+      <li><a href="#production"><span>13</span>Production</a></li>
+      <li><a href="#explore"><span>14</span>Further Exploration</a></li>
+    </ol>
+  </nav>
+  <div class="tools">
+    <a class="btn star" href="https://github.com/satishkumarai/copy-metadata-carryover" target="_blank" rel="noopener" aria-label="Star this repository on GitHub (opens the repository page)">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>Star on GitHub</a>
+    <button class="btn" id="themeBtn" type="button" aria-label="Toggle light and dark theme">◐ Toggle theme</button>
+    <button class="btn" id="printBtn" type="button">⎙ Print / Save PDF</button>
+    <button class="btn" id="resetBtn" type="button">↺ Reset checklists</button>
+  </div>
+</aside>
+
+<main id="top">
+<header class="hero">
+  <div class="pub">SNOWFLAKE CHRONICLES</div>
+  <div class="pubsub">Practical Snowflake Engineering · Open Source · Architecture</div>
+  <h1>Stop losing table metadata on <code>CREATE OR REPLACE</code>: <code>COPY = ( COMMENTS, TAGS, GRANTS )</code></h1>
+  <p class="lead">A hands-on quickstart for the CREATE TABLE parameter released on Oct 27, 2026. One clause keeps column comments, governance tags and consumer grants on the new table, so a routine redeploy no longer wipes your catalog and access.</p>
+  <div class="meta">
+    <span class="pill">Snowflake SQL</span><span class="pill">Governance</span><span class="pill">Python test runner</span><span class="pill">Apache-2.0</span>
+    <span class="pill ok">11/11 tests passed · run 2026-12-09</span>
+  </div>
+  <div class="actions">
+    <a class="btn star" href="https://github.com/satishkumarai/copy-metadata-carryover" target="_blank" rel="noopener" aria-label="Star this repository on GitHub (opens the repository page)">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>Star this repo on GitHub</a>
+    <a class="btn" href="#firstrun">Start the first run →</a>
+    <a class="btn" href="#production">Production plan</a>
+  </div>
+  <div class="author">Created by <a href="https://www.linkedin.com/in/satishkumar-snowflake/" target="_blank" rel="noopener">Satish Kumar</a> · <a href="https://medium.com/@snowflakechronicles" target="_blank" rel="noopener">Snowflake Chronicles</a></div>
+</header>
+
+<div class="content">
+
+<!-- 01 -->
+<section id="overview">
+  <h2><span class="num">01</span>Project Overview</h2>
+  <p><strong>copy-metadata-carryover</strong> is a set of runnable SQL scripts plus an automated test runner. It shows how <code>COPY = ( … )</code> behaves in every <code>CREATE TABLE</code> form that accepts it (<code>CREATE OR REPLACE</code>, CTAS, <code>LIKE</code>, <code>CLONE</code>). It also packages a metadata drift guard you can use around production redeploys.</p>
+  <div class="callout warn"><strong>The problem.</strong> <code>CREATE OR REPLACE TABLE</code> is a drop and a create. Unless the statement restates them, the table comment, column comments, tags and explicit grants disappear. Data catalogs go blank and BI roles start getting <em>"does not exist or not authorized"</em>. Nobody notices until a consumer complains.</div>
+  <div class="grid">
+    <div class="card"><h4>What it solves</h4><p class="muted">Keeps governance metadata across rebuilds without hand-maintained <code>ALTER … SET COMMENT</code> / <code>GRANT</code> scripts.</p></div>
+    <div class="card"><h4>Who it's for</h4><p class="muted">Data engineers, platform teams and anyone who rebuilds tables from CI, dbt, or stored procedures.</p></div>
+    <div class="card"><h4>What you get</h4><p class="muted">7 SQL scripts, 9 assertion queries and 2 negative tests, a drift-check procedure, CI workflow and a rollout plan.</p></div>
+  </div>
+  <p>Repository: <a href="https://github.com/satishkumarai/copy-metadata-carryover" target="_blank" rel="noopener">github.com/satishkumarai/copy-metadata-carryover</a> · License: Apache-2.0</p>
+  <p class="muted"><span class="tag v">VERIFIED</span> = observed in a live account run on 2026-12-09 · <span class="tag d">DOCUMENTED</span> = from Snowflake docs, not independently tested here · <span class="tag r">RECOMMENDATION</span> = author guidance.</p>
+</section>
+
+<!-- 02 -->
+<section id="architecture">
+  <h2><span class="num">02</span>Architecture Overview</h2>
+  <p>There's no service here, just DDL semantics. The "architecture" is what happens to metadata when a table is replaced, plus the guard wrapped around it. Click a box for details.</p>
+  <div class="diagram" role="group" aria-label="Interactive diagram of metadata flow during CREATE OR REPLACE with COPY">
+    <svg viewBox="0 0 860 300" role="img" aria-labelledby="dtitle">
+      <title id="dtitle">Old table metadata flows through COPY = (COMMENTS, TAGS, GRANTS) onto the new table; snapshot procedure records before and after state</title>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#29b5e8"/></marker></defs>
+      <g class="node" tabindex="0" data-info="Old table: holds the table comment, column comments, table/column tags and non-OWNERSHIP grants (e.g. SELECT to COPY_DEMO_READER).">
+        <rect x="20" y="90" width="190" height="110" rx="12" fill="#13274a" stroke="#24406e"/>
+        <text x="115" y="125" text-anchor="middle" fill="#e8eef7" font-size="15" font-weight="700">ORDERS (old)</text>
+        <text x="115" y="150" text-anchor="middle" fill="#9fb0c8" font-size="12">comments · tags</text>
+        <text x="115" y="170" text-anchor="middle" fill="#9fb0c8" font-size="12">grants</text></g>
+      <g class="node" tabindex="0" data-info="CREATE OR REPLACE ... COPY = (COMMENTS, TAGS, GRANTS): one atomic statement. If carry-over can't complete, the whole statement fails and the old table is left unchanged (documented).">
+        <rect x="300" y="80" width="250" height="130" rx="12" fill="#1a3260" stroke="#29b5e8"/>
+        <text x="425" y="120" text-anchor="middle" fill="#e8eef7" font-size="14" font-weight="700">CREATE OR REPLACE</text>
+        <text x="425" y="145" text-anchor="middle" fill="#71d3dc" font-size="13" font-family="monospace">COPY = (COMMENTS,</text>
+        <text x="425" y="165" text-anchor="middle" fill="#71d3dc" font-size="13" font-family="monospace">TAGS, GRANTS)</text>
+        <text x="425" y="192" text-anchor="middle" fill="#9fb0c8" font-size="11">atomic · name + type matching</text></g>
+      <g class="node" tabindex="0" data-info="New table: matching columns (same name AND type) get their old comments; new columns keep inline comments; tags and grants are re-applied. Renamed/retyped columns get nothing (verified).">
+        <rect x="640" y="90" width="200" height="110" rx="12" fill="#13274a" stroke="#24406e"/>
+        <text x="740" y="125" text-anchor="middle" fill="#e8eef7" font-size="15" font-weight="700">ORDERS (new)</text>
+        <text x="740" y="150" text-anchor="middle" fill="#9fb0c8" font-size="12">metadata carried</text>
+        <text x="740" y="170" text-anchor="middle" fill="#9fb0c8" font-size="12">+ new columns</text></g>
+      <g class="node" tabindex="0" data-info="SNAPSHOT_METADATA (sql/06_production_pattern.sql) writes comments, tags and grants into METADATA_SNAPSHOT before and after the redeploy. A diff query returns rows only if something was lost.">
+        <rect x="300" y="240" width="250" height="50" rx="10" fill="#0f1f38" stroke="#3fbf7f" stroke-dasharray="5 4"/>
+        <text x="425" y="270" text-anchor="middle" fill="#3fbf7f" font-size="13" font-weight="600">SNAPSHOT_METADATA → drift diff</text></g>
+      <line x1="210" y1="145" x2="296" y2="145" stroke="#29b5e8" stroke-width="2" marker-end="url(#ar)"/>
+      <line x1="550" y1="145" x2="636" y2="145" stroke="#29b5e8" stroke-width="2" marker-end="url(#ar)"/>
+      <path d="M115 200 V265 H296" fill="none" stroke="#3fbf7f" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+      <path d="M740 200 V265 H554" fill="none" stroke="#3fbf7f" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+      <text x="425" y="40" text-anchor="middle" fill="#9fb0c8" font-size="12">Without COPY: the arrow carries nothing; comments, tags and grants are dropped.</text>
+    </svg>
+    <div id="diag-info" aria-live="polite">Select a component to see its role.</div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Kind</th><th>What carries over</th><th>Allowed in</th><th>Legacy equivalent</th></tr></thead>
+    <tbody>
+      <tr><td><code>COMMENTS</code></td><td>Table comment + comments on columns with the same name and type</td><td>OR REPLACE only</td><td>none (new)</td></tr>
+      <tr><td><code>TAGS</code></td><td>Table and column tags</td><td>OR REPLACE only</td><td><code>COPY TAGS</code></td></tr>
+      <tr><td><code>GRANTS</code></td><td>All privileges except OWNERSHIP</td><td>OR REPLACE, LIKE, CLONE</td><td><code>COPY GRANTS</code></td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- 03 -->
+<section id="structure">
+  <h2><span class="num">03</span>Repository Structure</h2>
+<div class="tree">copy-metadata-carryover/
+├── README.md
+├── quickstart.html                 <i># this guide</i>
+├── LICENSE                         <i># Apache-2.0</i>
+├── CONTRIBUTING.md
+├── .gitignore                      <i># blocks keys, .env, connections.toml</i>
+├── .github/workflows/sql-tests.yml <i># optional CI, opt-in via repo variable</i>
+├── article/medium_article.md       <i># companion article</i>
+├── docs/
+│   ├── production_plan.md          <i># phased rollout plan</i>
+│   └── images/                     <i># article PNGs + generate_visuals.py</i>
+├── sql/
+│   ├── 00_setup.sql                <i># COPY_DEMO_DB, tag PII, role COPY_DEMO_READER</i>
+│   ├── 01_problem_without_copy.sql
+│   ├── 02_copy_comments_tags_grants.sql
+│   ├── 03_ctas_like_clone.sql
+│   ├── 04_precedence_and_matching.sql
+│   ├── 05_negative_cases.sql
+│   ├── 06_production_pattern.sql   <i># SNAPSHOT_METADATA + drift diff</i>
+│   └── 99_teardown.sql
+└── tests/
+    ├── validate_carryover.sql      <i># 9 assertions → TEST_NAME, PASSED</i>
+    ├── run_tests.py                <i># setup → assert → negative → teardown</i>
+    └── requirements.txt</div>
+</section>
+
+<!-- 04 -->
+<section id="prereqs">
+  <h2><span class="num">04</span>Prerequisites</h2>
+  <h3>Mandatory</h3>
+  <ul class="check" data-list="prereq">
+    <li><input type="checkbox" id="p1"><label for="p1">A Snowflake account where the <code>COPY = ( … )</code> parameter is available. Use a sandbox, not production.</label></li>
+    <li><input type="checkbox" id="p2"><label for="p2">Enterprise Edition or higher, because the scripts create and apply an object tag.</label></li>
+    <li><input type="checkbox" id="p3"><label for="p3">A role with CREATE DATABASE, CREATE ROLE and CREATE TAG, e.g. SYSADMIN + USERADMIN. Tests were run with ACCOUNTADMIN.</label></li>
+    <li><input type="checkbox" id="p4"><label for="p4">A warehouse you can use (any size; the workload is DDL plus metadata queries).</label></li>
+  </ul>
+  <h3>Optional (automated runner / CI)</h3>
+  <ul class="check" data-list="prereq-opt">
+    <li><input type="checkbox" id="p5"><label for="p5">Python 3.9+ with <code>snowflake-connector-python&gt;=3.12</code></label></li>
+    <li><input type="checkbox" id="p6"><label for="p6">A named connection in <code>connections.toml</code>, or key-pair auth for a service user</label></li>
+    <li><input type="checkbox" id="p7"><label for="p7">GitHub repository secrets, if you want to enable the workflow</label></li>
+  </ul>
+  <p class="check-meta" data-count="prereq"></p>
+</section>
+
+<!-- 05 -->
+<section id="install">
+  <h2><span class="num">05</span>Installation</h2>
+  <div class="code"><div class="bar"><span>bash</span><button type="button" data-copy>Copy</button></div><pre>git clone https://github.com/satishkumarai/copy-metadata-carryover.git
+cd copy-metadata-carryover</pre></div>
+  <p>Only needed for the automated runner:</p>
+  <div class="code"><div class="bar"><span>bash</span><button type="button" data-copy>Copy</button></div><pre>python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r tests/requirements.txt</pre></div>
+  <p class="muted">Prefer the browser? Skip Python entirely: open each file under <code>sql/</code> in a Snowsight worksheet or a Workspace and run them in order.</p>
+</section>
+
+<!-- 06 -->
+<section id="config">
+  <h2><span class="num">06</span>Configuration</h2>
+  <p>Set the only placeholder in the SQL, <code>&lt;YOUR_WAREHOUSE&gt;</code> in <code>sql/00_setup.sql</code>. The runner removes that line and uses the connection's warehouse instead.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Variable</th><th>Used by</th><th>Required</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>SNOWFLAKE_CONNECTION_NAME</code></td><td>run_tests.py</td><td>Option A</td><td><code>my_sandbox</code></td></tr>
+      <tr><td><code>SNOWFLAKE_ACCOUNT</code></td><td>run_tests.py, CI</td><td>Option B</td><td><code>&lt;orgname-account&gt;</code></td></tr>
+      <tr><td><code>SNOWFLAKE_USER</code></td><td>run_tests.py, CI</td><td>Option B</td><td><code>&lt;svc_user&gt;</code></td></tr>
+      <tr><td><code>SNOWFLAKE_ROLE</code></td><td>run_tests.py, CI</td><td>Option B</td><td><code>&lt;sandbox_role&gt;</code></td></tr>
+      <tr><td><code>SNOWFLAKE_WAREHOUSE</code></td><td>run_tests.py, CI</td><td>Option B</td><td><code>&lt;warehouse&gt;</code></td></tr>
+      <tr><td><code>SNOWFLAKE_PRIVATE_KEY_PATH</code></td><td>run_tests.py, CI</td><td>Option B (key-pair)</td><td><code>~/.ssh/rsa_key.p8</code></td></tr>
+    </tbody></table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Object created</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td><code>COPY_DEMO_DB.PUBLIC</code></td><td>Isolated sandbox; every script uses only this</td></tr>
+      <tr><td>Tag <code>COPY_DEMO_DB.PUBLIC.PII</code></td><td>Proves tag carry-over at table and column level</td></tr>
+      <tr><td>Role <code>COPY_DEMO_READER</code></td><td>Consumer role used to prove grant carry-over</td></tr>
+    </tbody></table></div>
+</section>
+
+<!-- 07 -->
+<section id="firstrun">
+  <h2><span class="num">07</span>First Run</h2>
+  <ul class="check" data-list="firstrun">
+    <li><input type="checkbox" id="f1"><label for="f1">Run <code>sql/00_setup.sql</code> to create the sandbox and the seed <code>ORDERS</code> table with comments, tag and grant</label></li>
+    <li><input type="checkbox" id="f2"><label for="f2">Run <code>sql/01_problem_without_copy.sql</code> and watch metadata disappear</label></li>
+    <li><input type="checkbox" id="f3"><label for="f3">Run <code>sql/02_copy_comments_tags_grants.sql</code> and watch it survive</label></li>
+    <li><input type="checkbox" id="f4"><label for="f4">Run <code>python tests/run_tests.py</code> and confirm 11/11</label></li>
+  </ul>
+  <h3>Step 1 – see the problem</h3>
+  <div class="code"><div class="bar"><span>sql · 01_problem_without_copy.sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CREATE OR REPLACE TABLE</span> LOST_DEMO (a NUMBER <span class="k">COMMENT</span> <span class="s">'keep me'</span>) <span class="k">COMMENT</span> = <span class="s">'keep table'</span>;
+<span class="k">GRANT SELECT ON TABLE</span> LOST_DEMO <span class="k">TO ROLE</span> COPY_DEMO_READER;
+<span class="k">CREATE OR REPLACE TABLE</span> LOST_DEMO (a NUMBER);   <span class="c">-- typical redeploy</span></pre></div>
+  <p><span class="tag v">VERIFIED</span> Result: <code>table_comment = NULL</code>, <code>column_comment = NULL</code>, <code>select_grants = 0</code>.</p>
+  <h3>Step 2 – the fix</h3>
+  <div class="code"><div class="bar"><span>sql · 02_copy_comments_tags_grants.sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CREATE OR REPLACE TABLE</span> ORDERS (
+    order_id      NUMBER,
+    order_total   NUMBER(12,2),
+    order_channel VARCHAR <span class="k">COMMENT</span> <span class="s">'Sales channel the order arrived through'</span>
+) <span class="k">COPY</span> = (COMMENTS, TAGS, GRANTS);</pre></div>
+  <p><span class="tag v">VERIFIED</span> Observed output of the verification query in the script:</p>
+  <div class="tbl"><table><thead><tr><th>Item</th><th>Value</th></tr></thead><tbody>
+    <tr><td>table</td><td>One row per customer order</td></tr>
+    <tr><td>column:ORDER_ID</td><td>Primary key assigned by the order service</td></tr>
+    <tr><td>column:ORDER_TOTAL</td><td>Order total in USD</td></tr>
+    <tr><td>column:ORDER_CHANNEL</td><td>Sales channel the order arrived through</td></tr>
+    <tr><td>tag:PII</td><td>none</td></tr>
+    <tr><td>grant:SELECT</td><td>COPY_DEMO_READER</td></tr>
+  </tbody></table></div>
+  <p class="check-meta" data-count="firstrun"></p>
+</section>
+
+<!-- 08 -->
+<section id="features">
+  <h2><span class="num">08</span>Core Features</h2>
+
+  <details open><summary>1 · CTAS, LIKE and CLONE forms <span class="tag v">VERIFIED</span></summary><div>
+    <p>Source file: <code>sql/03_ctas_like_clone.sql</code>. Use CTAS to rebuild data, LIKE to reset structure and CLONE to refresh from another table, all while keeping the target's governance.</p>
+    <div class="code"><div class="bar"><span>sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CREATE OR REPLACE TABLE</span> TARGET <span class="k">COPY</span> = (COMMENTS, TAGS, GRANTS)
+  <span class="k">AS SELECT</span> 1::NUMBER <span class="k">AS</span> a;
+<span class="k">CREATE OR REPLACE TABLE</span> TARGET <span class="k">LIKE</span> TEMPLATE_SRC <span class="k">COPY</span> = (COMMENTS, TAGS, GRANTS);
+<span class="k">CREATE OR REPLACE TABLE</span> TARGET <span class="k">CLONE</span> TEMPLATE_SRC <span class="k">COPY GRANTS COPY</span> = (COMMENTS, TAGS);</pre></div>
+    <p>Observed after all three: 1 SELECT grant, 1 tag, and table comment <code>target table</code>. The <em>replaced</em> table's comment won over the CLONE/LIKE source comment <code>template table</code>. The last line shows that mixing legacy <code>COPY GRANTS</code> with the new parameter is accepted.</p>
+  </div></details>
+
+  <details><summary>2 · Comment precedence <span class="tag v">VERIFIED</span></summary><div>
+    <p>Source: <code>sql/04_precedence_and_matching.sql</code>. When the old table has a comment, it beats your inline <code>COMMENT =</code>. An empty string <code>''</code> counts as a comment and also wins.</p>
+    <div class="code"><div class="bar"><span>sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CREATE OR REPLACE TABLE</span> P1 (a NUMBER) <span class="k">COMMENT</span> = <span class="s">'old comment'</span>;
+<span class="k">CREATE OR REPLACE TABLE</span> P1 (a NUMBER) <span class="k">COMMENT</span> = <span class="s">'new comment'</span> <span class="k">COPY</span> = (COMMENTS);
+<span class="c">-- result: 'old comment'. To change it:</span>
+<span class="k">ALTER TABLE</span> P1 <span class="k">SET COMMENT</span> = <span class="s">'new comment'</span>;</pre></div>
+  </div></details>
+
+  <details><summary>3 · Column matching on name + type <span class="tag v">VERIFIED</span></summary><div>
+    <div class="code"><div class="bar"><span>sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CREATE OR REPLACE TABLE</span> P3 (id NUMBER <span class="k">COMMENT</span> <span class="s">'id comment'</span>, amt NUMBER(12,2) <span class="k">COMMENT</span> <span class="s">'amt comment'</span>);
+<span class="k">CREATE OR REPLACE TABLE</span> P3 (id VARCHAR, amount NUMBER(12,2)) <span class="k">COPY</span> = (COMMENTS);
+<span class="c">-- ID (retyped) → NULL ; AMOUNT (renamed) → NULL</span></pre></div>
+    <p><strong>Limitation:</strong> any rename or retype loses that column's comment and tags. Re-apply them explicitly in the same deployment.</p>
+  </div></details>
+
+  <details><summary>4 · You only get the kinds you name <span class="tag v">VERIFIED</span></summary><div>
+    <p><code>COPY = (COMMENTS)</code> on a table with a SELECT grant left <strong>0</strong> grants. This is the easiest mistake to make. Standardise on all three kinds for redeploys.</p>
+  </div></details>
+
+  <details><summary>5 · Metadata drift guard <span class="tag v">VERIFIED</span></summary><div>
+    <p>Source: <code>sql/06_production_pattern.sql</code>. The <code>SNAPSHOT_METADATA(snapshot_id, table)</code> procedure records table/column comments, table and column-level tags, and non-OWNERSHIP grants. The diff query returns any item missing or changed after the deploy.</p>
+    <div class="code"><div class="bar"><span>sql</span><button type="button" data-copy>Copy</button></div><pre><span class="k">CALL</span> SNAPSHOT_METADATA(<span class="s">'before_deploy_001'</span>, <span class="s">'ORDERS'</span>);
+<span class="k">CREATE OR REPLACE TABLE</span> ORDERS (...) <span class="k">COPY</span> = (COMMENTS, TAGS, GRANTS);
+<span class="k">CALL</span> SNAPSHOT_METADATA(<span class="s">'after_deploy_001'</span>, <span class="s">'ORDERS'</span>);
+<span class="c">-- diff query: 0 rows = nothing lost</span></pre></div>
+    <p>Observed: with <code>COPY = (COMMENTS, TAGS, GRANTS)</code> the diff returned 0 rows. With <code>COPY = (COMMENTS)</code> it flagged the lost grant, table tag and column tag. The grantor value is ignored on purpose, because copied grants list the replacing role as grantor.</p>
+    <p class="muted">Limitation: the procedure is hard-wired to <code>COPY_DEMO_DB.PUBLIC</code>. Parameterise database and schema before reusing it.</p>
+  </div></details>
+</section>
+
+<!-- 09 -->
+<section id="testing">
+  <h2><span class="num">09</span>Testing &amp; Validation</h2>
+  <p><code>tests/run_tests.py</code> runs <code>00_setup.sql</code>, then the assertions in <code>tests/validate_carryover.sql</code>, then two negative cases, then <code>99_teardown.sql</code>. Use <code>--keep</code> to skip teardown.</p>
+  <div class="code"><div class="bar"><span>bash</span><button type="button" data-copy>Copy</button></div><pre>export SNOWFLAKE_CONNECTION_NAME=&lt;your_connection&gt;
+python tests/run_tests.py</pre></div>
+  <p><span class="tag v">VERIFIED</span> Actual output from the 2026-12-09 run:</p>
+  <div class="code"><div class="bar"><span>output</span><button type="button" data-copy>Copy</button></div><pre>table_comment_carried            PASS
+column_comments_carried          PASS
+new_column_keeps_inline_comment  PASS
+table_tag_carried                PASS
+column_tag_carried               PASS
+grant_carried                    PASS
+retyped_column_loses_comment     PASS
+unnamed_kind_grants_dropped      PASS
+ctas_comment_and_grant_carried   PASS
+copy_without_or_replace_fails    PASS
+create_or_alter_rejects_copy     PASS
+
+11/11 passed</pre></div>
+  <p>Negative cases both return <code>SQL compilation error: Invalid operation COPY without OR REPLACE.</code></p>
+  <p><span class="tag v">VERIFIED</span> <code>CREATE TABLE … LIKE</code> / <code>CLONE</code> <em>without</em> OR REPLACE: <code>COPY = (GRANTS)</code> and legacy <code>COPY GRANTS</code> both copied the <strong>source</strong> table's SELECT grant. With no clause, the new table had 0 grants.</p>
+  <p class="muted">Not tested: shared tables, managed-access schemas, masking/row access policies, Iceberg/hybrid tables.</p>
+</section>
+
+<!-- 10 -->
+<section id="deploy">
+  <h2><span class="num">10</span>Deployment</h2>
+  <p>There's nothing to deploy as a service. "Deploying" means adopting the clause in your own DDL and, optionally, running the tests in CI.</p>
+  <h3>GitHub Actions (opt-in)</h3>
+  <p><code>.github/workflows/sql-tests.yml</code> runs on <code>workflow_dispatch</code> and on PRs touching <code>sql/</code> or <code>tests/</code>. It only executes when the repository variable <code>SNOWFLAKE_TESTS_ENABLED</code> is <code>true</code>.</p>
+  <div class="tbl"><table><thead><tr><th>Secret</th><th>Value</th></tr></thead><tbody>
+    <tr><td><code>SNOWFLAKE_ACCOUNT</code> / <code>_USER</code> / <code>_ROLE</code> / <code>_WAREHOUSE</code></td><td>Sandbox service user details</td></tr>
+    <tr><td><code>SNOWFLAKE_PRIVATE_KEY</code></td><td>PEM private key for key-pair auth</td></tr>
+  </tbody></table></div>
+  <h3>Publish this guide on GitHub Pages</h3>
+  <ol>
+    <li>Commit <code>quickstart.html</code> at the repository root.</li>
+    <li>Settings → Pages → Source: <em>Deploy from a branch</em> → <code>main</code> / <code>(root)</code>.</li>
+    <li>Open <code>https://satishkumarai.github.io/copy-metadata-carryover/quickstart.html</code></li>
+  </ol>
+  <ul class="check" data-list="deploy">
+    <li><input type="checkbox" id="d1"><label for="d1">Tests pass in a sandbox in my own account</label></li>
+    <li><input type="checkbox" id="d2"><label for="d2">The team has agreed a standard clause (see section 13)</label></li>
+    <li><input type="checkbox" id="d3"><label for="d3">The drift check is wired into at least one pipeline</label></li>
+  </ul>
+  <p class="check-meta" data-count="deploy"></p>
+</section>
+
+<!-- 11 -->
+<section id="security">
+  <h2><span class="num">11</span>Security Considerations</h2>
+  <ul>
+    <li><strong>No extra privileges.</strong> <span class="tag d">DOCUMENTED</span> <code>COPY = ( … )</code> needs nothing beyond what the <code>CREATE OR REPLACE</code> already requires. Tag carry-over doesn't need <code>APPLY</code> on the tag. That's convenient, but it means the deploying role preserves classifications it couldn't set itself.</li>
+    <li><strong>Grants are preserved, not reviewed.</strong> <code>GRANTS</code> also carries over stale or over-broad access. Pair it with periodic access reviews. <span class="tag r">RECOMMENDATION</span></li>
+    <li><strong>Grantor changes.</strong> <span class="tag d">DOCUMENTED</span> Copied privileges list the replacing role as grantor with a new timestamp. Audit queries keyed on grantor or created_on will see "new" grants.</li>
+    <li><strong>Future grants.</strong> <span class="tag d">DOCUMENTED</span> With grant copying, the new table does not inherit schema future grants. Decide per schema which model you rely on.</li>
+    <li><strong>Secrets.</strong> The runner reads credentials from the environment only. <code>.gitignore</code> blocks <code>*.p8</code>, <code>*.pem</code>, <code>.env</code> and <code>connections.toml</code>.</li>
+    <li><strong>Blast radius.</strong> Every script is scoped to <code>COPY_DEMO_DB</code>. Teardown drops that database and the <code>COPY_DEMO_READER</code> role.</li>
+  </ul>
+</section>
+
+<!-- 12 -->
+<section id="troubleshooting">
+  <h2><span class="num">12</span>Troubleshooting</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Problem</th><th>Possible cause</th><th>Resolution</th></tr></thead>
+    <tbody>
+      <tr><td><code>Invalid operation COPY without OR REPLACE.</code> <span class="tag v">VERIFIED</span></td><td>Used with plain CREATE, or with CREATE OR ALTER</td><td>Use <code>CREATE OR REPLACE</code>. For CREATE OR ALTER, metadata already persists because the table isn't dropped.</td></tr>
+      <tr><td>Grants vanished after redeploy <span class="tag v">VERIFIED</span></td><td>Clause listed only <code>COMMENTS</code></td><td>Use <code>COPY = (COMMENTS, TAGS, GRANTS)</code></td></tr>
+      <tr><td>My new table comment is ignored <span class="tag v">VERIFIED</span></td><td>Replaced table's comment takes precedence</td><td>Omit COMMENTS or run <code>ALTER TABLE … SET COMMENT</code> after</td></tr>
+      <tr><td>One column lost its comment/tag <span class="tag v">VERIFIED</span></td><td>Column renamed or type changed (e.g. NUMBER → VARCHAR)</td><td>Re-apply metadata for that column explicitly</td></tr>
+      <tr><td>Stream on the table is stale</td><td>Any replace drops change history <span class="tag d">DOCUMENTED</span></td><td>Recreate the stream, or use ALTER / CREATE OR ALTER instead of replace</td></tr>
+      <tr><td><code>CREATE TAG</code> fails in setup</td><td>Standard Edition, or missing privilege (general guidance, not verified)</td><td>Use Enterprise+ and a role with CREATE TAG on the schema</td></tr>
+    </tbody></table></div>
+  <details><summary>Runner says 0 tests or crashes on connect</summary><div><p>Check that <code>SNOWFLAKE_CONNECTION_NAME</code> matches an entry in <code>connections.toml</code>, or set all of ACCOUNT/USER/ROLE/WAREHOUSE plus <code>SNOWFLAKE_PRIVATE_KEY_PATH</code>. This is general guidance, not reproduced here.</p></div></details>
+</section>
+
+<!-- 13 -->
+<section id="production">
+  <h2><span class="num">13</span>Production Considerations</h2>
+  <p>The full plan is in <code>docs/production_plan.md</code>. In summary:</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Phase</th><th>What</th><th>Exit criteria</th></tr></thead>
+    <tbody>
+      <tr><td>0 Baseline</td><td>QUERY_HISTORY inventory of <code>CREATE OR REPLACE TABLE</code> with and without a copy clause</td><td>Owners identified for every replacing pipeline</td></tr>
+      <tr><td>1 Standard</td><td>Default <code>COPY = (COMMENTS, TAGS, GRANTS)</code>, with documented exceptions</td><td>Style guide + PR template merged</td></tr>
+      <tr><td>2 Guardrails</td><td>Drift-check procedure, CI lint rule, daily Alert</td><td>Pilot pipelines fail on drift</td></tr>
+      <tr><td>3 Rollout</td><td>Dev → test → prod pilot → all</td><td>Inventory shows nearly all replaces with a copy clause</td></tr>
+      <tr><td>4 Operate</td><td>Monitor drift failures and access errors</td><td>Platform team owns the tooling</td></tr>
+    </tbody></table></div>
+  <div class="grid">
+    <div class="card"><h4>Reliability</h4><p class="muted"><span class="tag d">DOCUMENTED</span> Atomic: if carry-over fails, the old table stays. Rollback via Time Travel clone/UNDROP.</p></div>
+    <div class="card"><h4>Cost</h4><p class="muted">No measurable compute beyond the DDL itself was expected (not benchmarked). Each replace still retains the old table in Time Travel storage.</p></div>
+    <div class="card"><h4>When not to replace</h4><p class="muted"><span class="tag r">RECOMMENDATION</span> Tables with streams, or simple column adds, are better served by ALTER / CREATE OR ALTER.</p></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section id="explore">
+  <h2><span class="num">14</span>Further Exploration</h2>
+  <ul>
+    <li><code>sql/06_production_pattern.sql</code>: parameterise it and promote it into a shared admin schema.</li>
+    <li>Extension idea: a sqlfluff rule that flags <code>CREATE OR REPLACE TABLE</code> without <code>COPY</code>.</li>
+    <li>Extension idea: test masking/row access policy behaviour on replace. Not covered here.</li>
+    <li>Docs: <a href="https://docs.snowflake.com/en/sql-reference/sql/create-table" target="_blank" rel="noopener">CREATE TABLE reference</a></li>
+    <li>Companion article: <code>article/medium_article.md</code> · Contributing: <code>CONTRIBUTING.md</code></li>
+  </ul>
+  <div class="star-cta">
+    <div><h4>Found this useful? Please star the repository.</h4><p>A star helps other engineers discover the project.</p></div>
+    <a class="btn star" href="https://github.com/satishkumarai/copy-metadata-carryover" target="_blank" rel="noopener" aria-label="Open the repository on GitHub to star it">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/></svg>Open repo on GitHub</a>
+  </div>
+  <p><strong>Next step:</strong> run Phase 0's inventory query in your account today. The ratio of replaces to replaces with a copy clause tells you how much metadata you're losing.</p>
+  <div class="disclaimer"><strong>Disclaimer</strong><br>This article is intended for educational and knowledge-sharing purposes. The implementation, examples, and observations are based on practical testing and should be independently validated against your own Snowflake environment before production use.</div>
+</section>
+</div>
+
+<p class="independence">The views expressed are my own and do not represent those of any current or former employer.<br>Content and implementations are provided in my personal capacity. Snowflake Chronicles is an independent technical publication and is not affiliated with, sponsored by, or endorsed by Snowflake Inc.</p>
+
+<footer>
+  <div class="foot">
+    <div class="id">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#71d3dc" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/></svg>
+      <span><strong>Follow for Snowflake Insights</strong><br><span style="font-size:.8rem;color:#9fb0c8">Snowflake Chronicles</span></span>
+    </div>
+    <a href="https://www.linkedin.com/in/satishkumar-snowflake/" target="_blank" rel="noopener" aria-label="Satish Kumar on LinkedIn">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.06 2.06 0 110-4.13 2.06 2.06 0 010 4.13zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/></svg>@satishkumar-snowflake</a>
+    <a href="https://medium.com/@snowflakechronicles" target="_blank" rel="noopener" aria-label="Snowflake Chronicles on Medium">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.54 12a6.8 6.8 0 01-6.77 6.82A6.8 6.8 0 010 12a6.8 6.8 0 016.77-6.82A6.8 6.8 0 0113.54 12zm7.42 0c0 3.54-1.51 6.42-3.38 6.42S14.2 15.54 14.2 12s1.51-6.42 3.38-6.42 3.38 2.88 3.38 6.42M24 12c0 3.17-.53 5.75-1.19 5.75s-1.19-2.58-1.19-5.75.53-5.75 1.19-5.75S24 8.83 24 12"/></svg>@snowflakechronicles</a>
+    <a href="https://github.com/satishkumarai" target="_blank" rel="noopener" aria-label="satishkumarai on GitHub">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 00-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.8 1.3 3.49 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 016 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 011.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .32.21.69.82.57A12 12 0 0012 .3"/></svg>@satishkumarai</a>
+  </div>
+</footer>
+</main>
+</div>
+
+<button id="toTop" type="button" aria-label="Back to top">↑</button>
+
+<script>
+(function(){
+  var store={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  var root=document.documentElement;
+  var saved=store.get('qs-theme'); if(saved){root.setAttribute('data-theme',saved)}
+  document.getElementById('themeBtn').addEventListener('click',function(){
+    var t=root.getAttribute('data-theme')==='dark'?'light':'dark';root.setAttribute('data-theme',t);store.set('qs-theme',t);});
+  document.getElementById('printBtn').addEventListener('click',function(){window.print()});
+
+  // Copy buttons
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var text=btn.closest('.code').querySelector('pre').innerText;
+      var done=function(){btn.textContent='Copied';btn.classList.add('done');setTimeout(function(){btn.textContent='Copy';btn.classList.remove('done')},1600)};
+      if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,fallback)}else{fallback()}
+      function fallback(){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(e){btn.textContent='Press Ctrl+C'}document.body.removeChild(ta)}
+    });
+  });
+
+  // Checklists
+  var boxes=document.querySelectorAll('.check input[type=checkbox]');
+  function counts(){document.querySelectorAll('[data-count]').forEach(function(el){
+    var l=document.querySelector('[data-list="'+el.dataset.count+'"]');if(!l)return;
+    var all=l.querySelectorAll('input'),c=l.querySelectorAll('input:checked');el.textContent=c.length+' of '+all.length+' complete';});}
+  boxes.forEach(function(b){b.checked=store.get('qs-chk-'+b.id)==='1';b.addEventListener('change',function(){store.set('qs-chk-'+b.id,b.checked?'1':'0');counts()})});
+  document.getElementById('resetBtn').addEventListener('click',function(){boxes.forEach(function(b){b.checked=false;store.set('qs-chk-'+b.id,'0')});counts()});
+  counts();
+
+  // Diagram
+  var info=document.getElementById('diag-info');
+  document.querySelectorAll('.diagram .node').forEach(function(n){
+    var show=function(){info.textContent=n.dataset.info};
+    n.addEventListener('click',show);n.addEventListener('focus',show);
+    n.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();show()}});
+  });
+
+  // Mobile menu
+  var side=document.getElementById('sidebar'),mb=document.getElementById('menuBtn');
+  mb.addEventListener('click',function(){var o=side.classList.toggle('open');mb.setAttribute('aria-expanded',o)});
+  side.querySelectorAll('nav a').forEach(function(a){a.addEventListener('click',function(){side.classList.remove('open');mb.setAttribute('aria-expanded','false')})});
+
+  // Progress, active section, back-to-top
+  var links=[].slice.call(document.querySelectorAll('nav a')),secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  var bar=document.getElementById('progress'),top=document.getElementById('toTop');
+  function onScroll(){
+    var h=document.documentElement,max=h.scrollHeight-h.clientHeight;bar.style.width=(max>0?h.scrollTop/max*100:0)+'%';
+    top.classList.toggle('show',h.scrollTop>600);
+    var cur=0;secs.forEach(function(s,i){if(s&&s.getBoundingClientRect().top<140)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('active',i===cur)});
+  }
+  window.addEventListener('scroll',onScroll,{passive:true});onScroll();
+  top.addEventListener('click',function(){window.scrollTo({top:0,behavior:'smooth'})});
+})();
+</script>
+</body>
+</html>
